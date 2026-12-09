@@ -101,8 +101,12 @@ namespace DevSuite
         {
             try
             {
-                var file = System.IO.Path.Combine(
-                    System.IO.Path.GetDirectoryName(Application.ExecutablePath), "lang.json");
+                string dir = System.IO.Path.GetDirectoryName(Application.ExecutablePath);
+                var file = System.IO.Path.Combine(dir, "lang.json");
+                // Run from the repo's dist\ folder on a Turkish Windows: use lang\tr.json from the repo.
+                if (!System.IO.File.Exists(file)
+                    && System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr")
+                    file = System.IO.Path.Combine(System.IO.Path.Combine(System.IO.Path.Combine(dir, ".."), "lang"), "tr.json");
                 if (!System.IO.File.Exists(file)) return;
                 foreach (System.Text.RegularExpressions.Match m in
                          System.Text.RegularExpressions.Regex.Matches(
@@ -436,6 +440,15 @@ namespace DevSuite
             Measure(); Invalidate();
         }
 
+        /// <summary>Selects a chip by key, as if it had been clicked.</summary>
+        public void Select(string key)
+        {
+            int i = _chips.FindIndex(c => c.Key == key);
+            if (i < 0 || i == _selected) return;
+            _selected = i; Invalidate();
+            if (Changed != null) Changed(this, EventArgs.Empty);
+        }
+
         void Measure()
         {
             _bounds.Clear();
@@ -558,6 +571,14 @@ namespace DevSuite
             return w;
         }
 
+        /// <summary>Room the always-visible buttons take when the row is not hovered; 0 when there are none.</summary>
+        int PinnedWidth()
+        {
+            int w = 0;
+            foreach (var b in _actions) if (b.Tag is bool && (bool)b.Tag) w += (int)(b.Width / Dpi.Scale) + Space.Sm;
+            return w == 0 ? 0 : w + Space.Lg;
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics; var sz = Draw.Quality(g, this);
@@ -573,7 +594,13 @@ namespace DevSuite
             Draw.Dot(g, Space.Edge, h / 2 - 4, 8, Dim ? Palette.TextMuted : state, _hot && !Dim);
 
             int leftX = Space.Edge + 22;
-            int rightEdge = w - (_hot ? ActionsWidth() : Space.Edge) - 12;
+            int pinned = PinnedWidth();
+            // The size and its bar sit left of any always-visible buttons; text stops before both.
+            int valueRight = w - (pinned > 0 ? pinned : Space.Edge);
+            int valueW = 0;
+            if (!_hot && !string.IsNullOrEmpty(RightValue))
+                valueW = Math.Max((int)g.MeasureString(RightValue, Fonts.Numeric).Width, Ratio > 0 ? 150 : 0) + 16;
+            int rightEdge = _hot ? w - ActionsWidth() - 12 : valueRight - valueW - 12;
 
             // title
             var titleColor = Dim ? Palette.TextMuted : Palette.Text;
@@ -603,12 +630,12 @@ namespace DevSuite
                 var c = RightColor != Color.Empty ? RightColor : Palette.TextSecondary;
                 var vs = g.MeasureString(RightValue, Fonts.Numeric);
                 using (var b = new SolidBrush(c))
-                    g.DrawString(RightValue, Fonts.Numeric, b, w - Space.Edge - vs.Width, 10);
+                    g.DrawString(RightValue, Fonts.Numeric, b, valueRight - vs.Width, 10);
 
                 if (Ratio > 0)
                 {
                     int barW = 150;
-                    var r1 = new RectangleF(w - Space.Edge - barW, 40, barW, 4);
+                    var r1 = new RectangleF(valueRight - barW, 40, barW, 4);
                     Draw.Fill(g, r1, Palette.Border, 2);
                     var r2 = new RectangleF(r1.X, r1.Y, (float)Math.Max(3, barW * Ratio), 4);
                     Draw.Fill(g, r2, c, 2);

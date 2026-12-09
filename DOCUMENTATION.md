@@ -123,6 +123,26 @@ uses to override the built-in strings. The build produces `dist/` (English) and
 
 ---
 
+### Report mode
+
+Every app can run its scan without a window and save the result as JSON (`shared/Report.cs`):
+
+```
+CacheSweep.exe --report [--out <file>]
+RepoSweep.exe  --report <folder> [<folder>...] [--efu <list.efu>] [--no-efu] [--out <file>]
+```
+
+- The file goes to `results\<App>-latest.json` beside the exe unless `--out` names another one.
+  A scan made in the window writes the same file, so the last result is always there to read.
+- The JSON has an envelope (`app`, `format`, `version`, `made`, `readOnly`) and the app's own
+  `data`. A failed run writes `data.error` instead of crashing.
+- The apps are Windows programs, so a shell does not wait for them: use `start /wait` in cmd or
+  `Start-Process -Wait` in PowerShell, then read the file.
+- Report mode only measures and lists. Anything destructive (clearing a cache) stays in the
+  window, behind the confirmation; there is no flag for it, on purpose.
+- A new app adds report mode by listing `shared/Report.cs` in its `app.json` and calling
+  `Report.Requested(args)` first thing in `Main`.
+
 ## 4. The apps
 
 ### CacheSweep

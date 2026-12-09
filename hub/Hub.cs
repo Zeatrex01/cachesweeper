@@ -50,6 +50,8 @@ namespace Hub
                          En = "Adds a new MCP server to several clients." },
             new Module { Id = "SkillManager", Name = "Skill Manager", Category = "skill", Glyph = "◇", ColorHex = "#F59E0B", Experimental = true,
                          En = "Lists skills with their provider and switches them on or off." },
+            new Module { Id = "RepoSweep", Name = "RepoSweep", Category = "disk", Glyph = "⧉", ColorHex = "#14B8A6", Experimental = true,
+                         En = "Finds copies of the same project across your folders and shows what is safe to clear." },
         };
 
         public static string Root { get { return Path.GetDirectoryName(Application.ExecutablePath); } }

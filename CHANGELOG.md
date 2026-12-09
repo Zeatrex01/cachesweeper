@@ -12,6 +12,27 @@ version was ever published.
 - No network code, no download, no catalog; it does no work until a button is pressed
 - Starts only the programs on its own fixed list, never another executable in the folder
 
+### Report mode (all apps)
+- `<App>.exe --report [--out <file>]` runs the app's read-only scan without a window and writes
+  the result as JSON; a scan made in the window is saved the same way
+- Default file: `results\<App>-latest.json` beside the exe, so a script or another tool can read
+  the last result
+- Measures and lists only: nothing is cleared, deleted or moved in this mode
+- Supported now: CacheSweep (`--report`), RepoSweep (`--report <folder>... [--efu <file>]`)
+
+### RepoSweep (experimental)
+- Finds copies of the same project across chosen folders: same GitHub address, same first commit,
+  or mostly the same files; marks the newest or fullest copy
+- Shows per folder: git state (changed files, unpushed commits, stashes), rebuildable weight
+  (node_modules, build output, engine caches) and big files, with a suggestion: keep, can go,
+  push first or archive
+- Opens on a plain summary: how much can be cleared safely, the biggest items, what needs a push
+  first, and how the judgement is made; every row says why it is listed
+- Clearing: pick extra copies or rebuildable folders, read the confirmation, and they go to the
+  Recycle Bin (Windows asks before anything too large for the bin). Anything with changed files or
+  unpushed commits is never offered, and nothing outside the chosen folders can be picked
+- An Everything file list (.efu) beside it or dropped on the window is used instead of walking the disk
+
 ### CacheSweep
 - Measures about thirty developer-tool caches in parallel, only when Scan is pressed, with
   a working cancel button

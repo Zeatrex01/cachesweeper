@@ -1678,6 +1678,7 @@ namespace CacheSweep
         {
             ScanMemory.Update(_memory, _targets);
             ScanMemory.Save(_memory);
+            Report.Write("CacheSweep", ToReport(_targets), Report.DefaultPath("CacheSweep"));
             _lastScan = DateTime.UtcNow;
 
             SetBusy(false);
@@ -2139,9 +2140,56 @@ namespace CacheSweep
             return null;
         }
 
-        [STAThread]
-        static void Main()
+        // ---------------------------------------------------------------
+        //  Windowless mode (shared/Report.cs): measures every known cache and
+        //  writes the sizes. It never clears anything; clearing stays in the
+        //  window, behind the confirmation.
+        //    CacheSweep.exe --report [--out <file>]
+        // ---------------------------------------------------------------
+        static void RunReport(string[] args)
         {
+            object data;
+            try
+            {
+                var targets = Catalog.Build(Settings.Load());
+                foreach (var t in targets) Catalog.Locate(t);
+                var found = targets.Where(t => t.Found.Count > 0).ToList();
+                Parallel.ForEach(found,
+                    new ParallelOptions { MaxDegreeOfParallelism = Math.Max(4, Environment.ProcessorCount) },
+                    t => { t.MeasuredAt = DateTime.UtcNow; t.Bytes = Sweeper.SizeOf(t, CancellationToken.None); });
+                data = ToReport(found);
+            }
+            catch (Exception ex) { data = new Dictionary<string, object> { { "error", ex.Message } }; }
+            Report.Write("CacheSweep", data, Report.OutPath(args, "CacheSweep"));
+        }
+
+        static Dictionary<string, object> ToReport(IEnumerable<Target> targets)
+        {
+            var rows = new List<object>();
+            long total = 0;
+            foreach (var t in (targets ?? new List<Target>()).Where(x => x.Found.Count > 0).OrderByDescending(x => x.Bytes))
+            {
+                if (t.Bytes > 0) total += t.Bytes;
+                rows.Add(new Dictionary<string, object>
+                {
+                    { "group", t.Group }, { "name", t.Name }, { "description", t.Description },
+                    { "paths", t.Found }, { "bytes", t.Bytes >= 0 ? (object)t.Bytes : null },
+                    { "estimated", t.Estimated }, { "measuredAt", t.MeasuredAt },
+                    { "protected", t.Protected }, { "advanced", t.Advanced }, { "custom", t.Custom },
+                    { "closeFirst", t.Tools }, { "keepsNewerThanDays", t.MinAgeDays }
+                });
+            }
+            return new Dictionary<string, object>
+            {
+                { "totalBytes", total }, { "targets", rows },
+                { "note", "Sizes only. Clearing is done in the CacheSweep window, which asks first." }
+            };
+        }
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            if (Report.Requested(args)) { Loc.LoadPack(); RunReport(args); return; }
             Dpi.Init();                  // must happen before any window exists
             Loc.LoadPack();
             Application.EnableVisualStyles();

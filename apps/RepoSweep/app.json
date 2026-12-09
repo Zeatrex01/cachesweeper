@@ -1,0 +1,8 @@
+{
+  "name":  "RepoSweep",
+  "en":    "Finds copies of the same project across your folders and shows what can be cleared; anything cleared goes to the Recycle Bin after you confirm.",
+  "color": "#14B8A6",
+  "glyph": "R",
+  "sources": [ "apps/RepoSweep/RepoSweep.cs", "apps/RepoSweep/Scanner.cs", "shared/Tokens.cs", "shared/Native.cs", "shared/Ui.cs", "shared/Report.cs" ],
+  "references": [ "Microsoft.VisualBasic.dll" ]
+}
